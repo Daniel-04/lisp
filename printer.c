@@ -30,6 +30,7 @@ pr_str (MalType *a)
         elem = pr_str (curr->data);
         len += strlen (elem) + 1;
         RESIZE (out, len);
+        // TODO: merge into single own strcat
         strcat (out, prefix);
         strcat (out, elem);
         FREE (elem);

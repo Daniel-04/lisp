@@ -149,26 +149,30 @@ read_atom (Reader *reader)
 MalType *
 read_list (Reader *reader)
 {
+  // TODO: empty list shouldnt be flat NULL
   MalType *curr, *head;
-  INIT (head);
-  curr = head;
+  curr = head = NULL;
 
   STEP_READER (reader);
   while (CURR_TOKEN (reader)[0] != ')')
     {
+      // TODO: cleanup before fail or return partial list from head?
       if (END_OF_READER (reader))
         return NULL;
-      curr->type = m_list;
-      curr->data = read_form (reader);
-      curr->next = NEW (MalType);
-      curr = curr->next;
+
+      MalType *node = NEW (MalType);
+      node->type = m_list;
+      node->data = read_form (reader);
+      node->next = NULL;
+
+      if (head == NULL)
+        head = node;
+      else
+        curr->next = node;
+
+      curr = node;
     }
   STEP_READER (reader);
-
-  curr->type = m_list;
-  curr->data = NEW (MalType);
-  curr->data->type = m_nil;
-  curr->next = NULL;
 
   return head;
 }
