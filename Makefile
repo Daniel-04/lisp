@@ -6,7 +6,7 @@ SRCS := $(wildcard *.c) $(wildcard $(CUTILS_PATH)/*.c)
 
 INCLUDES := -I$(CUTILS_PATH)
 
-CFLAGS_RELEASE := -Wall -Wextra -O2 -DNDEBUG -fopt-info
+CFLAGS_RELEASE := -Wall -Wextra -O2 -DNDEBUG
 CFLAGS_SAN := -Wall -Wextra -g -fsanitize=address -fno-omit-frame-pointer
 CFLAGS_DEBUG := -Wall -Wextra -g
 
