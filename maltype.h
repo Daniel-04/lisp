@@ -22,6 +22,7 @@ typedef enum
   m_nil = 0,
   m_list,
   m_map,
+  m_function,
   /* m_true, */
   /* m_false, */
   /* m_string, */
@@ -39,6 +40,7 @@ struct MalType
       MalType *data;
     };
     Map *map;
+    MalType *(*fun) (MalType *);
     char *sym;
     double num;
   };
@@ -51,6 +53,9 @@ void Map_grow (Map *map);
 void Map_insert (Map *map, MalType *key, MalType *val);
 MalType *Map_get (Map *map, MalType *key);
 void Map_remove (Map *map, MalType *key);
+
+MalType *add (MalType *args);
+MalType *sub (MalType *args);
 
 #define MAP_LOAD_FACTOR 0.7
 #define MAP_SIZE_BUMP 93

@@ -137,3 +137,35 @@ Map_remove (Map *map, MalType *key)
         }
     }
 }
+
+MalType *
+add (MalType *args)
+{
+  MalType *out = NULL;
+
+  // TODO: arg checking/exceptions, lifted?
+  out = NEW (MalType);
+  out->type = m_number;
+
+  out->num = args->data->num;
+  args = args->next;
+  LIST_FOR_EACH (args) { out->num += args->data->num; }
+
+  return out;
+}
+
+MalType *
+sub (MalType *args)
+{
+  MalType *out = NULL;
+
+  // TODO: arg checking/exceptions, lifted?
+  out = NEW (MalType);
+  out->type = m_number;
+
+  out->num = args->data->num;
+  args = args->next;
+  LIST_FOR_EACH (args) { out->num -= args->data->num; }
+
+  return out;
+}
