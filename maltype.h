@@ -31,7 +31,6 @@ typedef enum
 
 struct MalType
 {
-  MalTag type;
   union
   {
     struct
@@ -43,6 +42,7 @@ struct MalType
     char *sym;
     double num;
   };
+  MalTag type;
 };
 
 int MalType_cmp (MalType *a, MalType *b);
