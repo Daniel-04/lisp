@@ -5,7 +5,7 @@
 int
 MalType_cmp (MalType *a, MalType *b)
 {
-  if (a->type != b->type)
+  if (!a || !b || a->type != b->type)
     return a - b;
   switch (a->type)
     {
@@ -93,13 +93,13 @@ Map_get (Map *map, MalType *key)
 {
   int idx = MalType_hash (key) % map->capacity;
   int prev_psl = -1;
-  while (!MalType_cmp (key, map->buf[idx].key) && prev_psl < map->buf[idx].psl)
+  while (MalType_cmp (key, map->buf[idx].key) && prev_psl < map->buf[idx].psl)
     {
       prev_psl = map->buf[idx].psl;
       idx = (idx + 1) % map->capacity;
     }
 
-  if (MalType_cmp (key, map->buf[idx].key))
+  if (!MalType_cmp (key, map->buf[idx].key))
     {
       return map->buf[idx].val;
     }
