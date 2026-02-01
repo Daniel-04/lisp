@@ -25,6 +25,18 @@ mal_symbol (const char *s)
   return m;
 }
 
+MalType *
+mal_string (const char *s)
+{
+  MalType *m = NEW (MalType);
+  m->type = m_string;
+  size_t len = strlen (s);
+  m->str = ALLOC (len + 1);
+  memcpy (m->str, s, len);
+  m->str[len] = '\0';
+  return m;
+}
+
 // empty list
 MalType *
 mal_list (void)
@@ -49,7 +61,7 @@ mal_bool (double b)
 {
   MalType *m = NEW (MalType);
   m->type = m_bool;
-  m->num = b;
+  m->boolean = b;
   return m;
 }
 

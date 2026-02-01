@@ -31,7 +31,9 @@ struct MalType
   union
   {
     double num;
+    double boolean;
     char *sym;
+    char *str;
     struct
     {
       MalType **items;
@@ -44,6 +46,7 @@ struct MalType
 
 MalType *mal_number (double x);
 MalType *mal_symbol (const char *s);
+MalType *mal_string (const char *s);
 MalType *mal_list (void);
 MalType *mal_nil (void);
 MalType *mal_bool (double);

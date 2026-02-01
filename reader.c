@@ -78,6 +78,13 @@ read_atom (Reader *r)
 {
   char *tok = reader_next (r);
 
+  size_t len = strlen (tok);
+  if (len >= 2 && tok[0] == '"' && tok[len - 1] == '"')
+    {
+      tok[len - 1] = '\0';
+      return mal_string (tok + 1);
+    }
+
   char *end;
   double num = strtod (tok, &end);
   if (*end == '\0')
