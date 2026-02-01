@@ -32,11 +32,19 @@ rep (char *input)
   return PRINT (EVAL (READ (input)));
 }
 
+static MalType *
+fn_eval (size_t argc, MalType **argv)
+{
+  ASSERT_ARGC (argc, 1);
+  return eval (argv[0], global_env);
+}
+
 int
 main (void)
 {
   global_env = env_new (NULL);
   core_env_init (global_env);
+  env_set (global_env, "eval", mal_fn_native (fn_eval));
 
   char *line = NULL;
   size_t cap = 0;
