@@ -75,6 +75,15 @@ mal_fn_native (NativeFn func)
   return m;
 }
 
+MalType *
+mal_atom (MalType *v)
+{
+  MalType *m = NEW (MalType);
+  m->type = m_atom;
+  m->atom.value = v;
+  return m;
+}
+
 void
 mal_list_push (MalType *list, MalType *value)
 {

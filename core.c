@@ -1,4 +1,5 @@
 #include "core.h"
+#include "eval.h"
 #include "maltype.h"
 #include "mem.h"
 #include "printer.h"
@@ -207,6 +208,69 @@ fn_slurp (size_t argc, MalType **argv)
   return res;
 }
 
+MalType *
+fn_atom (size_t argc, MalType **argv)
+{
+  ASSERT_ARGC (argc, 1);
+  return mal_atom (argv[0]);
+}
+
+MalType *
+fn_is_atom (size_t argc, MalType **argv)
+{
+  ASSERT_ARGC (argc, 1);
+  return argv[0]->type == m_atom ? mal_bool (1) : mal_bool (0);
+}
+
+MalType *
+fn_deref (size_t argc, MalType **argv)
+{
+  ASSERT_ARGC (argc, 1);
+  if (argv[0]->type != m_atom)
+    panic ("deref requires atom");
+  return argv[0]->atom.value;
+}
+
+MalType *
+fn_reset (size_t argc, MalType **argv)
+{
+  ASSERT_ARGC (argc, 2);
+  if (argv[0]->type != m_atom)
+    panic ("reset! requires atom");
+  argv[0]->atom.value = argv[1];
+  return argv[1];
+}
+
+MalType *
+fn_swap (size_t argc, MalType **argv)
+{
+  if (argc < 2)
+    panic ("swap! requires atom and fn");
+
+  MalType *a = argv[0];
+  if (a->type != m_atom)
+    panic ("swap! requires atom");
+
+  MalType *args = mal_list ();
+  mal_list_push (args, a->atom.value);
+  for (size_t i = 2; i < argc; i++)
+    mal_list_push (args, argv[i]);
+
+  MalType *fn = argv[1];
+  MalType *res;
+
+  if (fn->type == m_native)
+    res = fn->native (args->count, args->items);
+  else if (fn->type == m_fn)
+    res = eval (fn->fn.body,
+                env_new_bindings (fn->fn.env, fn->fn.params, args));
+  else
+    panic ("swap! requires function");
+
+  a->atom.value = res;
+  return res;
+}
+
 void
 core_env_init (Env *env)
 {
@@ -226,4 +290,9 @@ core_env_init (Env *env)
   env_set (env, "prn", mal_fn_native (fn_prn));
   env_set (env, "read_str", mal_fn_native (fn_read_string));
   env_set (env, "slurp", mal_fn_native (fn_slurp));
+  env_set (env, "atom", mal_fn_native (fn_atom));
+  env_set (env, "atom?", mal_fn_native (fn_is_atom));
+  env_set (env, "deref", mal_fn_native (fn_deref));
+  env_set (env, "reset!", mal_fn_native (fn_reset));
+  env_set (env, "swap!", mal_fn_native (fn_swap));
 }

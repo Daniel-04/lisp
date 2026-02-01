@@ -21,6 +21,11 @@ MalType *fn_ge (size_t argc, MalType **argv);
 MalType *fn_prn (size_t argc, MalType **argv);
 MalType *fn_read_string (size_t argc, MalType **argv);
 MalType *fn_slurp (size_t argc, MalType **argv);
+MalType *fn_atom (size_t argc, MalType **argv);
+MalType *fn_is_atom (size_t argc, MalType **argv);
+MalType *fn_deref (size_t argc, MalType **argv);
+MalType *fn_reset (size_t argc, MalType **argv);
+MalType *fn_swap (size_t argc, MalType **argv);
 
 void core_env_init (Env *env);
 

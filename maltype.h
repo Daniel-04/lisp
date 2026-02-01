@@ -13,6 +13,11 @@ typedef struct MalFn
   struct Env *env;
 } MalFn;
 
+typedef struct
+{
+  MalType *value;
+} MalAtom;
+
 typedef enum
 {
   m_nil = 0,
@@ -22,7 +27,8 @@ typedef enum
   m_string,
   m_symbol,
   m_fn,
-  m_native
+  m_native,
+  m_atom
 } MalTag;
 
 struct MalType
@@ -41,6 +47,7 @@ struct MalType
     };
     MalFn fn;
     NativeFn native;
+    MalAtom atom;
   };
 };
 
@@ -51,6 +58,7 @@ MalType *mal_list (void);
 MalType *mal_nil (void);
 MalType *mal_bool (double);
 MalType *mal_fn_native (NativeFn func);
+MalType *mal_atom (MalType *v);
 void mal_list_push (MalType *list, MalType *value);
 
 #endif // MALTYPE_H_
