@@ -12,6 +12,31 @@ env_new (Env *outer)
   return env;
 }
 
+Env *
+env_new_bindings (Env *outer, MalType *binds, MalType *exprs)
+{
+  Env *env = NEW (Env);
+  env->entries = NULL;
+  env->count = 0;
+  env->capacity = 0;
+  env->outer = outer;
+
+  if (binds && exprs)
+    {
+      if (binds->count != exprs->count)
+        panic ("binds and exprs must have same length");
+
+      for (size_t i = 0; i < binds->count; i++)
+        {
+          if (binds->items[i]->type != m_symbol)
+            panic ("bind name must be a symbol");
+          env_set (env, binds->items[i]->sym, exprs->items[i]);
+        }
+    }
+
+  return env;
+}
+
 void
 env_init (Env *env)
 {

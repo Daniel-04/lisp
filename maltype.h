@@ -3,6 +3,15 @@
 
 #include "defs.h"
 
+typedef struct MalType MalType;
+
+typedef struct MalFn
+{
+  MalType *params;
+  MalType *body;
+  struct Env *env;
+} MalFn;
+
 typedef enum
 {
   m_nil = 0,
@@ -11,9 +20,8 @@ typedef enum
   m_list,
   m_string,
   m_symbol,
+  m_fn
 } MalTag;
-
-typedef struct MalType MalType;
 
 struct MalType
 {
@@ -27,12 +35,14 @@ struct MalType
       MalType **items;
       size_t count;
     };
+    MalFn fn;
   };
 };
 
 MalType *mal_number (double x);
 MalType *mal_symbol (const char *s);
 MalType *mal_list (void);
+MalType *mal_nil (void);
 void mal_list_push (MalType *list, MalType *value);
 
 #endif // MALTYPE_H_

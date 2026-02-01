@@ -33,6 +33,10 @@ pr_str (MalType *v)
       pr_list (v);
       break;
 
+    case m_fn:
+      printf ("#<function>");
+      break;
+
     default:
       printf ("nil");
     }
