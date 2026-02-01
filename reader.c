@@ -124,6 +124,15 @@ read_form (Reader *r)
 {
   char *tok = reader_peek (r);
 
+  if (strcmp (tok, "@") == 0)
+    {
+      reader_next (r);
+      MalType *lst = mal_list ();
+      mal_list_push (lst, mal_symbol ("deref"));
+      mal_list_push (lst, read_form (r));
+      return lst;
+    }
+
   if (strcmp (tok, "(") == 0)
     return read_list (r);
 
