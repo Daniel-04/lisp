@@ -1,6 +1,8 @@
 #include "core.h"
 #include "maltype.h"
+#include "mem.h"
 #include "printer.h"
+#include "reader.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -170,6 +172,41 @@ fn_prn (size_t argc, MalType **argv)
   return mal_nil ();
 }
 
+MalType *
+fn_read_string (size_t argc, MalType **argv)
+{
+  ASSERT_ARGC (argc, 1);
+  if (argv[0]->type != m_string)
+    panic ("read-string requires string");
+
+  return read_str (argv[0]->sym);
+}
+
+MalType *
+fn_slurp (size_t argc, MalType **argv)
+{
+  ASSERT_ARGC (argc, 1);
+  if (argv[0]->type != m_string)
+    panic ("slurp requires string");
+
+  FILE *f = fopen (argv[0]->sym, "rb");
+  if (!f)
+    panic ("cannot open file");
+
+  fseek (f, 0, SEEK_END);
+  long size = ftell (f);
+  rewind (f);
+
+  char *buf = ALLOC (size + 1);
+  fread (buf, 1, size, f);
+  buf[size] = '\0';
+  fclose (f);
+
+  MalType *res = mal_string (buf);
+  FREE (buf);
+  return res;
+}
+
 void
 core_env_init (Env *env)
 {
@@ -187,4 +224,6 @@ core_env_init (Env *env)
   env_set (env, ">", mal_fn_native (fn_gt));
   env_set (env, ">=", mal_fn_native (fn_ge));
   env_set (env, "prn", mal_fn_native (fn_prn));
+  env_set (env, "read_str", mal_fn_native (fn_read_string));
+  env_set (env, "slurp", mal_fn_native (fn_slurp));
 }
