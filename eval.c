@@ -1,6 +1,7 @@
 #include "eval.h"
 #include "env.h"
 #include "maltype.h"
+#include "mem.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -117,34 +118,18 @@ eval (MalType *ast, Env *env)
           {
             MalType *fn_val = eval (f, env);
 
-            if (fn_val->type == m_symbol)
+            MalType *args = mal_list ();
+            for (size_t i = 1; i < ast->count; i++)
               {
-                if (ast->count != 3)
-                  panic ("arithmetic functions require 2 arguments");
-
-                MalType *a1 = eval (ast->items[1], env);
-                MalType *a2 = eval (ast->items[2], env);
-
-                if (a1->type != m_number || a2->type != m_number)
-                  panic ("arguments must be numbers");
-
-                if (strcmp (fn_val->sym, "+") == 0)
-                  return mal_number (a1->num + a2->num);
-                else if (strcmp (fn_val->sym, "-") == 0)
-                  return mal_number (a1->num - a2->num);
-                else if (strcmp (fn_val->sym, "*") == 0)
-                  return mal_number (a1->num * a2->num);
-                else if (strcmp (fn_val->sym, "/") == 0)
-                  return mal_number (a1->num / a2->num);
-
-                panic ("unknown function symbol");
+                mal_list_push (args, eval (ast->items[i], env));
               }
-            else if (fn_val->type == m_fn)
-              {
-                MalType *args = mal_list ();
-                for (size_t i = 1; i < ast->count; i++)
-                  mal_list_push (args, eval (ast->items[i], env));
 
+            if (fn_val->type == m_native)
+              {
+                return fn_val->native (args->count, args->items);
+              }
+            if (fn_val->type == m_fn)
+              {
                 env = env_new_bindings (fn_val->fn.env, fn_val->fn.params,
                                         args);
                 ast = fn_val->fn.body;
@@ -152,7 +137,7 @@ eval (MalType *ast, Env *env)
               }
             else
               {
-                panic ("attempt to call non-function");
+                panic ("attempted to call non-function");
               }
           }
 

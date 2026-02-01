@@ -4,6 +4,7 @@
 #include "defs.h"
 
 typedef struct MalType MalType;
+typedef MalType *(*NativeFn) (size_t argc, MalType **argv);
 
 typedef struct MalFn
 {
@@ -20,7 +21,8 @@ typedef enum
   m_list,
   m_string,
   m_symbol,
-  m_fn
+  m_fn,
+  m_native
 } MalTag;
 
 struct MalType
@@ -36,6 +38,7 @@ struct MalType
       size_t count;
     };
     MalFn fn;
+    NativeFn native;
   };
 };
 
@@ -44,6 +47,7 @@ MalType *mal_symbol (const char *s);
 MalType *mal_list (void);
 MalType *mal_nil (void);
 MalType *mal_bool (double);
+MalType *mal_fn_native (NativeFn func);
 void mal_list_push (MalType *list, MalType *value);
 
 #endif // MALTYPE_H_

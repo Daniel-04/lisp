@@ -1,3 +1,4 @@
+#include "core.h"
 #include "env.h"
 #include "eval.h"
 #include "mem.h"
@@ -35,7 +36,7 @@ int
 main (void)
 {
   global_env = env_new (NULL);
-  env_init (global_env);
+  core_env_init (global_env);
 
   char *line = NULL;
   size_t cap = 0;

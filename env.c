@@ -1,4 +1,5 @@
 #include "env.h"
+#include "mem.h"
 #include <stdlib.h>
 
 Env *
@@ -35,15 +36,6 @@ env_new_bindings (Env *outer, MalType *binds, MalType *exprs)
     }
 
   return env;
-}
-
-void
-env_init (Env *env)
-{
-  env_set (env, "+", mal_symbol ("+"));
-  env_set (env, "-", mal_symbol ("-"));
-  env_set (env, "*", mal_symbol ("*"));
-  env_set (env, "/", mal_symbol ("/"));
 }
 
 void

@@ -2,7 +2,6 @@
 #define ENV_H_
 
 #include "maltype.h"
-#include "mem.h"
 #include <string.h>
 
 typedef struct

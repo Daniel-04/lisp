@@ -53,6 +53,16 @@ mal_bool (double b)
   return m;
 }
 
+MalType *
+mal_fn_native (NativeFn func)
+{
+  MalType *m = NEW (MalType);
+  m->type = m_native;
+  m->native = func;
+  m->fn.env = NULL;
+  return m;
+}
+
 void
 mal_list_push (MalType *list, MalType *value)
 {
