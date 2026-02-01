@@ -44,6 +44,15 @@ mal_nil (void)
   return m;
 }
 
+MalType *
+mal_bool (double b)
+{
+  MalType *m = NEW (MalType);
+  m->type = m_bool;
+  m->num = b;
+  return m;
+}
+
 void
 mal_list_push (MalType *list, MalType *value)
 {

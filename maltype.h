@@ -43,6 +43,7 @@ MalType *mal_number (double x);
 MalType *mal_symbol (const char *s);
 MalType *mal_list (void);
 MalType *mal_nil (void);
+MalType *mal_bool (double);
 void mal_list_push (MalType *list, MalType *value);
 
 #endif // MALTYPE_H_
