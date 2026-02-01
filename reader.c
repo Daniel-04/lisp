@@ -1,204 +1,142 @@
 #include "reader.h"
-#include "maltype.h"
 #include "mem.h"
-#include <ctype.h>
-#include <stdio.h>
 #include <string.h>
 
-Slice *
-tokenize (char *s)
+static char *reader_peek (Reader *r);
+static char *reader_next (Reader *r);
+static char **tokenize (const char *input, size_t *out_count);
+static MalType *read_atom (Reader *r);
+static MalType *read_list (Reader *r);
+static MalType *read_form (Reader *r);
+
+static char *
+reader_peek (Reader *r)
 {
-  int capacity = MINBUF;
-  Slice *slices = ALLOC (capacity * sizeof (Slice));
-  int i = 0;
-  int curr = 0;
-  while (s[i] != '\0')
+  if (r->pos >= r->count)
+    return NULL;
+  return r->items[r->pos];
+}
+
+static char *
+reader_next (Reader *r)
+{
+  if (r->pos >= r->count)
+    return NULL;
+  return r->items[r->pos++];
+}
+
+static char **
+tokenize (const char *input, size_t *out_count)
+{
+  size_t cap = 16;
+  size_t count = 0;
+  char **tokens = ALLOC (sizeof (char *) * cap);
+
+  const char *p = input;
+
+  while (*p)
     {
-      if (curr >= capacity)
-        RESIZE (slices, (capacity *= 2) * sizeof (Slice));
+      while (*p && (*p == ' ' || *p == '\n' || *p == '\t'))
+        p++;
 
-      switch (s[i])
+      if (!*p)
+        break;
+
+      if (*p == '(' || *p == ')')
         {
-        case ' ':
-        case '\t':
-        case ',':
-          i++;
-          continue;
-          break;
+          char buf[2] = { *p, 0 };
+          tokens[count++] = strdup (buf);
+          p++;
+        }
+      else
+        {
+          const char *start = p;
+          while (*p && *p != ' ' && *p != '\n' && *p != '\t' && *p != '('
+                 && *p != ')')
+            p++;
 
-        case '~':
-          slices[curr].start = i;
-          if (s[i + 1] == '@')
-            slices[curr].len = 2;
-          else
-            slices[curr].len = 1;
-          i += slices[curr].len;
-          break;
+          size_t len = p - start;
+          char *tok = ALLOC (len + 1);
+          memcpy (tok, start, len);
+          tok[len] = 0;
+          tokens[count++] = tok;
+        }
 
-        case '@':
-        case '[':
-        case ']':
-        case '{':
-        case '}':
-        case '(':
-        case ')':
-        case '\'':
-        case '`':
-        case '^':
-          slices[curr].start = i;
-          slices[curr].len = 1;
-          i++;
-          break;
+      if (count == cap)
+        {
+          cap *= 2;
+          REALLOC (tokens, sizeof (char *) * cap);
+        }
+    }
 
-        case ';':
-          while (s[++i] != '\0')
-            ;
-          continue;
-          break;
+  *out_count = count;
+  return tokens;
+}
 
-        case '"':
-          slices[curr].start = i;
-          while (s[++i] != '\0')
-            {
-              if (s[i] == '"' && s[i - 1] != '\\')
-                {
-                  i++;
-                  break;
-                }
-            }
-          slices[curr].len = i - slices[curr].start;
-          break;
+static MalType *
+read_atom (Reader *r)
+{
+  char *tok = reader_next (r);
 
-        default:
-          slices[curr].start = i;
-          for (i++; s[i] != '\0'; i++)
-            {
-              switch (s[i])
-                {
-                case ';':
-                case ' ':
-                case '\t':
-                case ',':
-                case '[':
-                case ']':
-                case '{':
-                case '}':
-                case '(':
-                case ')':
-                case '\'':
-                case '`':
-                case '"':
-                  goto word_end;
-                  break;
-                default:
-                  break;
-                }
-            }
-        word_end:
-          slices[curr].len = i - slices[curr].start;
+  char *end;
+  double num = strtod (tok, &end);
+  if (*end == '\0')
+    return mal_number (num);
+
+  return mal_symbol (tok);
+}
+
+static MalType *
+read_list (Reader *r)
+{
+  // '('
+  reader_next (r);
+
+  MalType *list = mal_list ();
+
+  while (1)
+    {
+      char *tok = reader_peek (r);
+      if (!tok)
+        panic ("unexpected EOF while reading list");
+
+      if (strcmp (tok, ")") == 0)
+        {
+          reader_next (r);
           break;
         }
 
-      curr++;
+      mal_list_push (list, read_form (r));
     }
 
-  slices[i].start = -1;
-  return slices;
+  return list;
+}
+
+static MalType *
+read_form (Reader *r)
+{
+  char *tok = reader_peek (r);
+
+  if (strcmp (tok, "(") == 0)
+    return read_list (r);
+
+  return read_atom (r);
 }
 
 MalType *
-read_atom (Reader *reader)
+read_str (const char *input)
 {
-  if (END_OF_READER (reader))
+  size_t count = 0;
+  char **tokens = tokenize (input, &count);
+
+  Reader r = {
+    .items = tokens,
+    .count = count,
+    .pos = 0,
+  };
+
+  if (count == 0)
     return NULL;
 
-  MalType *out;
-  INIT (out);
-
-  switch (CURR_TOKEN (reader)[0])
-    {
-    case '+':
-    case '-':
-      if (!(CURR_TOKEN_LEN (reader) >= 2 && isdigit (CURR_TOKEN (reader)[1])))
-        goto symbol_label;
-    case '0':
-    case '1':
-    case '2':
-    case '3':
-    case '4':
-    case '5':
-    case '6':
-    case '7':
-    case '8':
-    case '9':
-      out->type = m_number;
-      sscanf (CURR_TOKEN (reader), "%lf", &out->num);
-      break;
-
-    symbol_label:
-    default:
-      out->type = m_symbol;
-      out->sym = strndup (CURR_TOKEN (reader), CURR_TOKEN_LEN (reader));
-      break;
-    }
-
-  STEP_READER (reader);
-  return out;
-}
-
-MalType *
-read_list (Reader *reader)
-{
-  // TODO: empty list shouldnt be flat NULL
-  MalType *curr, *head;
-  curr = head = NULL;
-
-  STEP_READER (reader);
-  while (CURR_TOKEN (reader)[0] != ')')
-    {
-      // TODO: cleanup before fail or return partial list from head?
-      if (END_OF_READER (reader))
-        return NULL;
-
-      MalType *node = NEW (MalType);
-      node->type = m_list;
-      node->data = read_form (reader);
-      node->next = NULL;
-
-      if (head == NULL)
-        head = node;
-      else
-        curr->next = node;
-
-      curr = node;
-    }
-  STEP_READER (reader);
-
-  return head;
-}
-
-MalType *
-read_form (Reader *reader)
-{
-  if (CURR_TOKEN (reader)[0] == '(')
-    return read_list (reader);
-  else
-    return read_atom (reader);
-}
-
-MalType *
-read_str (char *s)
-{
-  Reader *reader;
-  INIT (reader);
-  reader->s = s;
-  reader->slices = tokenize (s);
-  reader->idx = 0;
-
-  MalType *out = read_form (reader);
-
-  FREE (reader->slices);
-  FREE (reader);
-
-  return out;
+  return read_form (&r);
 }

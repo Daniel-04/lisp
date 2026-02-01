@@ -1,57 +1,39 @@
 #include "printer.h"
-#include "maltype.h"
-#include "mem.h"
 #include <stdio.h>
-#include <string.h>
 
-char *
-pr_str (MalType *a)
+static void pr_list (MalType *v);
+
+static void
+pr_list (MalType *v)
 {
-  if (a == NULL)
-    return NULL;
-
-  char *out;
-  int len;
-  switch (a->type)
+  printf ("(");
+  for (size_t i = 0; i < v->count; i++)
     {
-    case m_nil:
-      out = strdup ("nil");
-      break;
+      pr_str (v->items[i]);
+      if (i + 1 < v->count)
+        printf (" ");
+    }
+  printf (")");
+}
 
-    case m_list:
-      len = 3; // "()\0"
-      MalType *curr = a;
-      out = ALLOC (len);
-      out[0] = '(';
-      out[1] = '\0';
-      char *elem, *prefix = "";
-      LIST_FOR_EACH (curr)
-      {
-        elem = pr_str (curr->data);
-        len += strlen (elem) + 1;
-        RESIZE (out, len);
-        // TODO: merge into single own strcat
-        strcat (out, prefix);
-        strcat (out, elem);
-        FREE (elem);
-
-        prefix = " ";
-      }
-      strcat (out, ")");
-      break;
-
+void
+pr_str (MalType *v)
+{
+  switch (v->type)
+    {
     case m_number:
-      len = snprintf (NULL, 0, "%g", a->num) + 1;
-      out = ALLOC (len);
-      snprintf (out, len, "%g", a->num);
+      printf ("%g", v->num);
       break;
 
     case m_symbol:
-      len = snprintf (NULL, 0, "%s", a->sym) + 1;
-      out = ALLOC (len);
-      snprintf (out, len, "%s", a->sym);
+      printf ("%s", v->sym);
       break;
-    }
 
-  return out;
+    case m_list:
+      pr_list (v);
+      break;
+
+    default:
+      printf ("nil");
+    }
 }

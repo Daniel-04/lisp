@@ -1,10 +1,9 @@
 CC := gcc
 OUT := main
 
-CUTILS_PATH := external/cutils
-SRCS := $(wildcard *.c) $(wildcard $(CUTILS_PATH)/*.c)
+SRCS := $(wildcard *.c)
 
-INCLUDES := -I$(CUTILS_PATH)
+INCLUDES :=
 
 CFLAGS_RELEASE := -Wall -Wextra -O2 -DNDEBUG
 CFLAGS_SAN := -Wall -Wextra -g -fsanitize=address -fno-omit-frame-pointer

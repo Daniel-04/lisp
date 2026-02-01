@@ -3,6 +3,6 @@
 
 #include "maltype.h"
 
-char *pr_str (MalType *a);
+void pr_str (MalType *v);
 
 #endif // PRINTER_H_

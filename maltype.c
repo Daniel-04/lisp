@@ -1,171 +1,46 @@
 #include "maltype.h"
 #include "mem.h"
+#include <stdlib.h>
 #include <string.h>
 
-int
-MalType_cmp (MalType *a, MalType *b)
+MalType *
+mal_number (double x)
 {
-  if (!a || !b || a->type != b->type)
-    return a - b;
-  switch (a->type)
-    {
-    case m_symbol:
-      return strcmp (a->sym, b->sym);
-      break;
-    default:
-      // TODO: all types
-      return a - b;
-      break;
-    }
+  MalType *m = NEW (MalType);
+  m->type = m_number;
+  m->num = x;
+  return m;
 }
 
-int
-djb2 (char *s)
+// copy the string
+MalType *
+mal_symbol (const char *s)
 {
-  int hash = 5381;
-  for (int i = 0; s[i] != '\0'; i++)
-    hash = hash * 33 + s[i];
-
-  return hash;
+  MalType *m = NEW (MalType);
+  m->type = m_symbol;
+  size_t len = strlen (s);
+  m->sym = ALLOC (len + 1);
+  memcpy (m->sym, s, len);
+  m->sym[len] = '\0';
+  return m;
 }
 
-int
-MalType_hash (MalType *a)
+// empty list
+MalType *
+mal_list (void)
 {
-  switch (a->type)
-    {
-    case m_symbol:
-      return djb2 (a->sym);
-      break;
-    default:
-      // TODO: all types
-      return 0;
-      break;
-    }
+  MalType *m = NEW (MalType);
+  m->type = m_list;
+  m->items = NULL;
+  m->count = 0;
+  return m;
 }
 
 void
-Map_grow (Map *map)
+mal_list_push (MalType *list, MalType *value)
 {
-  int old_capacity = map->capacity;
-  Entry *old_buf = map->buf;
-
-  map->capacity = old_capacity * 2 + MAP_SIZE_BUMP;
-  map->buf = CALLOC (map->capacity, sizeof (*map->buf));
-  map->count = 0;
-  for (int i = 0; i < old_capacity; i++)
-    {
-      if (old_buf[i].psl != 0)
-        {
-          Map_insert (map, old_buf[i].key, old_buf[i].val);
-        }
-    }
-  FREE (old_buf);
-};
-
-void
-Map_insert (Map *map, MalType *key, MalType *val)
-{
-  if (map->count >= map->capacity * MAP_LOAD_FACTOR)
-    {
-      Map_grow (map);
-    }
-
-  int idx = MalType_hash (key) % map->capacity;
-  Entry entry = { key, val, 0 };
-  do
-    {
-      entry.psl++;
-      if (entry.psl > map->buf[idx].psl)
-        {
-          Entry tmp = map->buf[idx];
-          map->buf[idx] = entry;
-          entry = tmp;
-        }
-      idx = (idx + 1) % map->capacity;
-    }
-  while (entry.psl != 0);
-  map->count++;
-}
-
-MalType *
-Map_get (Map *map, MalType *key)
-{
-  int idx = MalType_hash (key) % map->capacity;
-  int prev_psl = -1;
-  while (MalType_cmp (key, map->buf[idx].key) && prev_psl < map->buf[idx].psl)
-    {
-      prev_psl = map->buf[idx].psl;
-      idx = (idx + 1) % map->capacity;
-    }
-
-  if (!MalType_cmp (key, map->buf[idx].key))
-    {
-      return map->buf[idx].val;
-    }
-  else
-    {
-      return NULL;
-    }
-}
-
-void
-Map_remove (Map *map, MalType *key)
-{
-  if (map->count > 0)
-    {
-      int idx = MalType_hash (key) % map->capacity;
-      int prev_psl = -1;
-      while (!MalType_cmp (key, map->buf[idx].key)
-             && prev_psl < map->buf[idx].psl)
-        {
-          prev_psl = map->buf[idx].psl;
-          idx = (idx + 1) % map->capacity;
-        }
-      if (MalType_cmp (key, map->buf[idx].key))
-        {
-          int prev_idx = idx;
-          while (map->buf[idx].psl > 1)
-            {
-              map->buf[prev_idx] = map->buf[idx];
-              map->buf[prev_idx].psl--;
-              prev_idx = idx;
-              idx = (idx + 1) % map->capacity;
-            }
-          map->buf[prev_idx].psl = 0;
-          map->count--;
-        }
-    }
-}
-
-MalType *
-add (MalType *args)
-{
-  MalType *out = NULL;
-
-  // TODO: arg checking/exceptions, lifted?
-  out = NEW (MalType);
-  out->type = m_number;
-
-  out->num = args->data->num;
-  args = args->next;
-  LIST_FOR_EACH (args) { out->num += args->data->num; }
-
-  return out;
-}
-
-MalType *
-sub (MalType *args)
-{
-  MalType *out = NULL;
-
-  // TODO: arg checking/exceptions, lifted?
-  out = NEW (MalType);
-  out->type = m_number;
-
-  out->num = args->data->num;
-  args = args->next;
-  LIST_FOR_EACH (args) { out->num -= args->data->num; }
-
-  return out;
+  size_t n = list->count;
+  REALLOC (list->items, sizeof (MalType *) * (n + 1));
+  list->items[n] = value;
+  list->count++;
 }
