@@ -271,6 +271,40 @@ fn_swap (size_t argc, MalType **argv)
   return res;
 }
 
+MalType *
+fn_cons (size_t argc, MalType **argv)
+{
+  ASSERT_ARGC (argc, 2);
+
+  if (argv[1]->type != m_list)
+    panic ("cons requires list as second argument");
+
+  MalType *lst = mal_list ();
+  mal_list_push (lst, argv[0]);
+
+  for (size_t i = 0; i < argv[1]->count; i++)
+    mal_list_push (lst, argv[1]->items[i]);
+
+  return lst;
+}
+
+MalType *
+fn_concat (size_t argc, MalType **argv)
+{
+  MalType *lst = mal_list ();
+
+  for (size_t i = 0; i < argc; i++)
+    {
+      if (argv[i]->type != m_list)
+        panic ("concat requires lists");
+
+      for (size_t j = 0; j < argv[i]->count; j++)
+        mal_list_push (lst, argv[i]->items[j]);
+    }
+
+  return lst;
+}
+
 void
 core_env_init (Env *env)
 {
@@ -295,4 +329,6 @@ core_env_init (Env *env)
   env_set (env, "deref", mal_fn_native (fn_deref));
   env_set (env, "reset!", mal_fn_native (fn_reset));
   env_set (env, "swap!", mal_fn_native (fn_swap));
+  env_set (env, "cons", mal_fn_native (fn_cons));
+  env_set (env, "concat", mal_fn_native (fn_concat));
 }

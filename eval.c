@@ -25,6 +25,22 @@ eval (MalType *ast, Env *env)
 
           MalType *f = ast->items[0];
 
+          if (f->type == m_symbol && strcmp (f->sym, "quote") == 0)
+            {
+              if (ast->count != 2)
+                panic ("quote requires an argument");
+
+              return ast->items[1];
+            }
+
+          if (f->type == m_symbol && strcmp (f->sym, "quasiquote") == 0)
+            {
+              if (ast->count != 2)
+                panic ("quasiquote requires an argument");
+              ast = quasiquote (ast->items[1]);
+              continue;
+            }
+
           if (f->type == m_symbol && strcmp (f->sym, "def!") == 0)
             {
               if (ast->count != 3)
@@ -145,4 +161,55 @@ eval (MalType *ast, Env *env)
           return ast;
         }
     }
+}
+
+MalType *
+quasiquote (MalType *ast)
+{
+  if (ast->type == m_list && ast->count == 2 && ast->items[0]->type == m_symbol
+      && strcmp (ast->items[0]->sym, "unquote") == 0)
+    {
+      return ast->items[1];
+    }
+
+  if (ast->type == m_list)
+    {
+      MalType *res = mal_list ();
+
+      for (ssize_t i = ast->count - 1; i >= 0; i--)
+        {
+          MalType *elt = ast->items[i];
+
+          if (elt->type == m_list && elt->count == 2
+              && elt->items[0]->type == m_symbol
+              && strcmp (elt->items[0]->sym, "splice-unquote") == 0)
+            {
+              MalType *tmp = mal_list ();
+              mal_list_push (tmp, mal_symbol ("concat"));
+              mal_list_push (tmp, elt->items[1]);
+              mal_list_push (tmp, res);
+              res = tmp;
+            }
+          else
+            {
+              MalType *tmp = mal_list ();
+              mal_list_push (tmp, mal_symbol ("cons"));
+              mal_list_push (tmp, quasiquote (elt));
+              mal_list_push (tmp, res);
+              res = tmp;
+            }
+        }
+
+      return res;
+    }
+
+  if (ast->type == m_symbol)
+    {
+      MalType *lst = mal_list ();
+      mal_list_push (lst, mal_symbol ("quote"));
+      mal_list_push (lst, ast);
+      return lst;
+    }
+
+  return ast;
 }

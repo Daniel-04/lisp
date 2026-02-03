@@ -5,5 +5,6 @@
 #include "maltype.h"
 
 MalType *eval (MalType *ast, Env *env);
+MalType *quasiquote (MalType *ast);
 
 #endif // EVAL_H_

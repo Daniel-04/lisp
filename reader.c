@@ -42,27 +42,39 @@ tokenize (const char *input, size_t *out_count)
       if (!*p)
         break;
 
-      if (*p == '(' || *p == ')')
+      if (*p == '(' || *p == ')' || *p == '\'' || *p == '`' || *p == '~'
+          || *p == '@')
         {
-          char buf[2] = { *p, 0 };
-          tokens[count++] = strdup (buf);
-          p++;
+          if (*p == '~' && *(p + 1) == '@')
+            {
+              tokens[count++] = strdup ("~@");
+              p += 2;
+            }
+          else
+            {
+              char buf[2] = { *p, 0 };
+              tokens[count++] = strdup (buf);
+              p++;
+            }
         }
       else
         {
           const char *start = p;
           while (*p && *p != ' ' && *p != '\n' && *p != '\t' && *p != '('
-                 && *p != ')')
-            p++;
+                 && *p != ')' && *p != '\'' && *p != '`' && *p != '~'
+                 && *p != '@')
+            {
+              p++;
+            }
 
           size_t len = p - start;
           char *tok = ALLOC (len + 1);
           memcpy (tok, start, len);
-          tok[len] = 0;
+          tok[len] = '\0';
           tokens[count++] = tok;
         }
 
-      if (count == cap)
+      if (count >= cap)
         {
           cap *= 2;
           REALLOC (tokens, sizeof (char *) * cap);
@@ -123,6 +135,45 @@ static MalType *
 read_form (Reader *r)
 {
   char *tok = reader_peek (r);
+
+  if (!tok)
+    panic ("unexpected EOF");
+
+  if (strcmp (tok, "'") == 0)
+    {
+      reader_next (r);
+      MalType *lst = mal_list ();
+      mal_list_push (lst, mal_symbol ("quote"));
+      mal_list_push (lst, read_form (r));
+      return lst;
+    }
+
+  if (strcmp (tok, "`") == 0)
+    {
+      reader_next (r);
+      MalType *lst = mal_list ();
+      mal_list_push (lst, mal_symbol ("quasiquote"));
+      mal_list_push (lst, read_form (r));
+      return lst;
+    }
+
+  if (strcmp (tok, "~") == 0)
+    {
+      reader_next (r);
+      MalType *lst = mal_list ();
+      mal_list_push (lst, mal_symbol ("unquote"));
+      mal_list_push (lst, read_form (r));
+      return lst;
+    }
+
+  if (strcmp (tok, "~@") == 0)
+    {
+      reader_next (r);
+      MalType *lst = mal_list ();
+      mal_list_push (lst, mal_symbol ("splice-unquote"));
+      mal_list_push (lst, read_form (r));
+      return lst;
+    }
 
   if (strcmp (tok, "@") == 0)
     {
