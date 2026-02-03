@@ -29,7 +29,7 @@ PRINT (MalType *value)
 static void
 rep (char *input)
 {
-  return PRINT (EVAL (READ (input)));
+  PRINT (EVAL (READ (input)));
 }
 
 static MalType *
