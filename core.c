@@ -91,7 +91,7 @@ equal (MalType *a, MalType *b)
     case m_nil:
       return 1;
     case m_bool:
-      return a->num == b->num;
+      return a->boolean == b->boolean;
     case m_number:
       return a->num == b->num;
     case m_string:
