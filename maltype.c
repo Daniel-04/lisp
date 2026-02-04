@@ -72,6 +72,7 @@ mal_fn_native (NativeFn func)
   m->type = m_native;
   m->native = func;
   m->fn.env = NULL;
+  m->fn.is_macro = 0;
   return m;
 }
 

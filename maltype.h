@@ -11,6 +11,7 @@ typedef struct MalFn
   MalType *params;
   MalType *body;
   struct Env *env;
+  int is_macro;
 } MalFn;
 
 typedef struct

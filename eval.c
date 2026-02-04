@@ -56,6 +56,25 @@ eval (MalType *ast, Env *env)
               return val;
             }
 
+          if (f->type == m_symbol && strcmp (f->sym, "defmacro!") == 0)
+            {
+              if (ast->count != 3)
+                panic ("defmacro! requires 2 arguments");
+
+              MalType *key = ast->items[1];
+              MalType *val = eval (ast->items[2], env);
+
+              if (key->type != m_symbol)
+                panic ("defmacro! first argument must be a symbol");
+
+              if (val->type != m_fn)
+                panic ("defmacro! value must be a function");
+
+              val->fn.is_macro = 1;
+              env_set (env, key->sym, val);
+              return val;
+            }
+
           if (f->type == m_symbol && strcmp (f->sym, "let*") == 0)
             {
               if (ast->count != 3)
@@ -128,23 +147,37 @@ eval (MalType *ast, Env *env)
               fn->fn.params = params;
               fn->fn.body = body;
               fn->fn.env = env;
+              fn->fn.is_macro = 0;
               return fn;
             }
 
           {
             MalType *fn_val = eval (f, env);
 
+            if (fn_val->type == m_fn && fn_val->fn.is_macro)
+              {
+                MalType *args = mal_list ();
+                for (size_t i = 1; i < ast->count; i++)
+                  mal_list_push (args, ast->items[i]);
+
+                Env *macro_env = env_new_bindings (fn_val->fn.env,
+                                                   fn_val->fn.params, args);
+
+                MalType *expanded = eval (fn_val->fn.body, macro_env);
+
+                ast = expanded;
+                continue;
+              }
+
             MalType *args = mal_list ();
             for (size_t i = 1; i < ast->count; i++)
-              {
-                mal_list_push (args, eval (ast->items[i], env));
-              }
+              mal_list_push (args, eval (ast->items[i], env));
 
             if (fn_val->type == m_native)
               {
                 return fn_val->native (args->count, args->items);
               }
-            if (fn_val->type == m_fn)
+            else if (fn_val->type == m_fn)
               {
                 env = env_new_bindings (fn_val->fn.env, fn_val->fn.params,
                                         args);
